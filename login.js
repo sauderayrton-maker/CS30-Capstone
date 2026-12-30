@@ -1,21 +1,12 @@
 //----- Constants -----//
 //--//  look and feel  //--//
-const BACKGROUND = "#0f0d0a";
-const TILE_DARK = "#1a1714";
-const TILE_DARKER = "#161208";
-const GOLD = "#e6c200";
-const GRAY = "#4d4a46";
+const BACKGROUND = "#090a09";
+const TILE_DARK = "#141614";
+const TILE_DARKER = "#0e100e";
+const GOLD = "#b7e26b";
+const GRAY = "#8b948a";
 
-const COLORS = [
-  "#e6c200",
-  "#d4a573",
-  "#e6d960",
-  "#d47a8f",
-  "#a8d46b",
-  "#6ad4a4",
-  "#6ac4e6",
-  "#b96ae6",
-];
+const COLORS = ["#b7e26b"];
 
 //----- Variables -----//
 //--//  form elements  //--//
@@ -35,7 +26,7 @@ function preload() {
 //----- Setup -----//
 function setup() {
   canvas = createCanvas(windowWidth, windowHeight);
-  textFont("Open Sans");
+  textFont("Archivo");
   buildGrid();
   buildForm();
 }
@@ -90,12 +81,12 @@ function buildForm() {
 
   loginBtn = createButton("login");
   loginBtn.position(formLeft(), centerY() + 125);
-  loginBtn.size(formWidth(), 46);
-  loginBtn.style("background", "rgba(30, 25, 15, 0.9)");
-  loginBtn.style("border", "1px solid #3a3530");
-  loginBtn.style("color", GOLD);
-  loginBtn.style("border-radius", "5px");
-  loginBtn.style("font-family", '"Open Sans", sans-serif');
+  loginBtn.size(formWidth(), 44);
+  loginBtn.style("background", GOLD);
+  loginBtn.style("border", "1px solid #b7e26b");
+  loginBtn.style("color", "#16240a");
+  loginBtn.style("border-radius", "999px");
+  loginBtn.style("font-family", 'Archivo, system-ui, sans-serif');
   loginBtn.style("font-weight", "600");
   loginBtn.style("cursor", "pointer");
 
@@ -103,14 +94,14 @@ function buildForm() {
   loginBtn.mouseOut(setButtonInactive);
   loginBtn.mousePressed(login);
 
-  createBtn = createButton("CREATE USER");
+  createBtn = createButton("create user");
   createBtn.position(formLeft(), centerY() + 180);
-  createBtn.size(formWidth(), 46);
-  createBtn.style("background", "rgba(30, 25, 15, 0.9)");
-  createBtn.style("border", "1px solid #3a3530");
+  createBtn.size(formWidth(), 44);
+  createBtn.style("background", "transparent");
+  createBtn.style("border", "1px solid #22251f");
   createBtn.style("color", GRAY);
-  createBtn.style("border-radius", "5px");
-  createBtn.style("font-family", '"Open Sans", sans-serif');
+  createBtn.style("border-radius", "999px");
+  createBtn.style("font-family", 'Archivo, system-ui, sans-serif');
   createBtn.style("font-weight", "600");
   createBtn.style("cursor", "pointer");
   createBtn.mousePressed(createUser);
@@ -123,17 +114,17 @@ function setButtonActive() {
 }
 
 function setButtonInactive() {
-  loginBtn.style("background", "rgba(30, 25, 15, 0.9)");
-  loginBtn.style("color", GOLD);
+  loginBtn.style("background", GOLD);
+  loginBtn.style("color", "#16240a");
 }
 
 //----- Input Styling -----//
 function styleInput(input, x, y, w) {
   input.position(x, y);
   input.size(w, 20);
-  input.style("background", "rgba(25, 22, 18, 0.9)");
-  input.style("border", "1px solid #3a3530");
-  input.style("border-radius", "5px");
+  input.style("background", "#0e100e");
+  input.style("border", "1px solid #22251f");
+  input.style("border-radius", "10px");
   input.style("padding", "12px 14px");
   input.style("color", GOLD);
 }
@@ -175,12 +166,13 @@ function getEdgePoints() {
 //----- Panel -----//
 function drawPanel() {
   noStroke();
-  fill(15, 12, 10, 240);
+  fill(9, 10, 9, 240);
   drawPanelShape();
-  fill(GOLD);
-  text("FLUX LOGIN", 40, 24);
-  text("USER NAME", 40, centerY() - 95);
-  text("PASSWORD", 40, centerY() + 25);
+  fill("#f2f4ee");
+  text("Flux login", 40, 24);
+  fill("#a8b0a6");
+  text("User name", 40, centerY() - 95);
+  text("Password", 40, centerY() + 25);
 }
 
 //----- Logo -----//
@@ -224,7 +216,7 @@ class Tile {
   display() {
     noStroke();
     fill(this.currentColor);
-    rect(this.x + 2, this.y + 2, tileSize - 4, tileSize - 4, 4);
+    rect(this.x + 2, this.y + 2, tileSize - 4, tileSize - 4, 10);
   }
 }
 

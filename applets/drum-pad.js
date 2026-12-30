@@ -1,33 +1,33 @@
 //----- Constants -----//
 //--//  look and feel  //--//
-const CORNERRADIUS = 8;
-const SURFACE = "#252220";
-const PLAYHEAD_COLOR = "#e6c200";
-const PLAYHEAD_SHADOW = "rgba(230, 194, 0, 0.15)";
-const INACTIVE_DRUM_COLOR = "#1a1714";
-const INACTIVE_DRUM_ALT = "#161208";
-const INACTIVE_COLUMN_HIGHLIGHT = "#3a3530";
-const HEADER_TEXT_ACTIVE = "#e6c200";
-const HEADER_TEXT_INACTIVE = "#4d4a46";
-const ACTIVE_NOTE_COLOR = "#e6c200";
-const ACTIVE_NOTE_BRIGHT = "#f5e68a";
-const BG = "#0f0d0a";
-const COLOR_KICK = "#e6c200";
-const COLOR_SNARE = "#d4a573";
-const COLOR_CLAP = "#e6d960";
-const COLOR_TOM = "#d47a8f";
-const COLOR_HHCL = "#a8d46b";
-const COLOR_HHOP = "#6ad4a4";
-const COLOR_COWBELL = "#6ac4e6";
-const COLOR_CRASH = "#b96ae6";
-const BORDER_KICK = "#5a4a1a";
-const BORDER_SNARE = "#5a3a1a";
-const BORDER_CLAP = "#5a4a1a";
-const BORDER_TOM = "#5a1a2e";
-const BORDER_HHCL = "#3a5a1a";
-const BORDER_HHOP = "#1a5a38";
-const BORDER_COWBELL = "#1a3a5a";
-const BORDER_CRASH = "#3a1a5a";
+const CORNERRADIUS = 10;
+const SURFACE = "#141614";
+const PLAYHEAD_COLOR = "#b7e26b";
+const PLAYHEAD_SHADOW = "rgba(183, 226, 107, 0.12)";
+const INACTIVE_DRUM_COLOR = "#141614";
+const INACTIVE_DRUM_ALT = "#0e100e";
+const INACTIVE_COLUMN_HIGHLIGHT = "#1a1c1a";
+const HEADER_TEXT_ACTIVE = "#f2f4ee";
+const HEADER_TEXT_INACTIVE = "#8b948a";
+const ACTIVE_NOTE_COLOR = "#b7e26b";
+const ACTIVE_NOTE_BRIGHT = "#f2f4ee";
+const BG = "#090a09";
+const COLOR_KICK = "#b7e26b";
+const COLOR_SNARE = "#b7e26b";
+const COLOR_CLAP = "#b7e26b";
+const COLOR_TOM = "#b7e26b";
+const COLOR_HHCL = "#b7e26b";
+const COLOR_HHOP = "#b7e26b";
+const COLOR_COWBELL = "#b7e26b";
+const COLOR_CRASH = "#b7e26b";
+const BORDER_KICK = "#22251f";
+const BORDER_SNARE = "#22251f";
+const BORDER_CLAP = "#22251f";
+const BORDER_TOM = "#22251f";
+const BORDER_HHCL = "#22251f";
+const BORDER_HHOP = "#22251f";
+const BORDER_COWBELL = "#22251f";
+const BORDER_CRASH = "#22251f";
 const LABEL_W = 88;
 const HEADER_H = 36;
 const PAD = 8;
@@ -104,7 +104,7 @@ function preload() {
 function setup() {
   let renderer = createCanvas(windowWidth, windowHeight);
   p5Canvas = renderer;
-  textFont("opensans");
+  textFont("Archivo");
   cols = 16;
   rows = 8;
   noteW = (width - LABEL_W - PAD * 2 - GAP * (cols - 1) - BEAT_GAP * 3) / cols;
@@ -170,8 +170,12 @@ function lightColumn(col) {
 //----- Header -----//
 function drawHeader() {
   noStroke();
-  fill(SURFACE);
-  rect(0, 0, width, HEADER_H, CORNERRADIUS);
+  fill(BG);
+  rect(0, 0, width, HEADER_H);
+  stroke("#22251f");
+  strokeWeight(1);
+  line(0, HEADER_H, width, HEADER_H);
+  noStroke();
   fill(HEADER_TEXT_ACTIVE);
   textSize(11);
   textAlign(LEFT, CENTER);
@@ -200,8 +204,8 @@ function drawLabels() {
     fill(SURFACE);
     rect(PAD, py, LABEL_W - PAD * 2, noteH, CORNERRADIUS);
     fill(colors[y]);
-    rect(PAD, py, 3, noteH, CORNERRADIUS / 2, 0, 0, CORNERRADIUS / 2); // color stripe
-    fill(colors[y]);
+    rect(PAD, py, 3, noteH, CORNERRADIUS / 2, 0, 0, CORNERRADIUS / 2); // accent stripe
+    fill("#a8b0a6");
     textSize(9);
     textAlign(LEFT, CENTER);
     text(labels[y], PAD + 10, py + noteH / 2);

@@ -1,39 +1,60 @@
-/*https://claude.ai/chat/28184ad7-f780-4103-8770-6ed03bc61dc3*/
+/* Flux — redesigned 2027 Planner tokens. Flat near-black, hairlines, one lime accent. */
+:root {
+  --bg: #090a09;
+  --bg-deep: #0e100e;
+  --surface: #141614;
+  --surface-2: #1a1c1a;
+  --surface-3: #232623;
+  --text: #f2f4ee;
+  --dim: #a8b0a6;
+  --faint: #8b948a;
+  --border: #22251f;
+  --accent: #b7e26b;
+  --on-accent: #16240a;
+  --mint: #8fd0b2;
+  --amber: #e0aa4e;
+  --danger: #e88f7d;
+  --radius: 14px;
+  color-scheme: dark;
+}
 
 html,
 body {
     margin: 0;
     padding: 0;
     height: 100%;
-    background-color: #0f0d0a;
+    background: var(--bg);
     overflow: hidden;
-    font-family: "Open Sans", sans-serif;
+    font-family: system-ui, sans-serif;
 }
 .workspace {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    gap: 8px;
-    padding: 8px;
+    height: 100svh;
+    width: 100vw;
+    gap: 0;
+    padding: 0;
     box-sizing: border-box;
+    background: var(--bg);
+    max-width: none;
+    margin: 0;
 }
 
-/* ── Title bar ── */
+/* ── Panel header: title left, controls right, hairline under. No top bar. ── */
 .window-title {
     position: relative;
     z-index: 10;
-    padding: 0 14px;
-    height: 36px;
+    padding: 0 16px;
+    height: 40px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: #1a1714;
-    border-bottom: 1px solid #3a3530;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: #4d4a46;
+    gap: 10px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-family: Archivo, system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dim);
     flex-shrink: 0;
 }
 .title-logo {
@@ -42,13 +63,13 @@ body {
     flex-shrink: 0;
 }
 .title-brand {
-    color: #e6c200;
-    letter-spacing: 0.14em;
+    color: var(--text);
+    letter-spacing: 0.04em;
 }
 .title-divider {
     width: 1px;
     height: 14px;
-    background: #3a3530;
+    background: var(--border);
     flex-shrink: 0;
 }
 .pulse-dot {
@@ -56,35 +77,24 @@ body {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #e6c200;
-    opacity: 0.7;
+    background: var(--accent);
+    opacity: 0.8;
     margin-left: auto;
-    box-shadow: 0 0 0 0 rgba(230, 194, 0, 0.4);
-    animation: pulse 2.4s ease-in-out infinite;
-}
-@keyframes pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(230, 194, 0, 0.4);
-    }
-    60% {
-        box-shadow: 0 0 0 5px rgba(230, 194, 0, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(230, 194, 0, 0);
-    }
 }
 .top-row {
     display: flex;
     flex-direction: row;
-    gap: 8px;
+    gap: 0;
     flex: 7;
     min-height: 0;
+    border-bottom: 1px solid var(--border);
 }
 .window {
-    background: #252220;
-    border-radius: 8px;
+    background: var(--bg);
+    border-radius: 0;
     overflow: hidden;
     border: none;
+    box-shadow: none;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -92,6 +102,7 @@ body {
 .piano-space {
     flex: 3;
     min-width: 0;
+    border-right: 1px solid var(--border);
 }
 .mixer-space {
     flex: 2;
@@ -99,6 +110,7 @@ body {
 }
 .drum-space {
     flex: 3;
+    border-top: 1px solid var(--border);
 }
 .window iframe {
     width: 100%;
@@ -106,9 +118,10 @@ body {
     border: none;
     display: block;
     min-height: 0;
+    background: var(--bg);
 }
 
-/* ── Hint bar ── */
+/* ── Hint bar: flat, hairline on top ── */
 .window-bar {
     position: relative;
     z-index: 10;
@@ -116,17 +129,17 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 14px;
-    padding: 6px 12px;
-    background: #1a1714;
-    border-top: 1px solid #3a3530;
+    padding: 8px 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
     flex-shrink: 0;
 }
 .hint {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
-    color: #4d4a46;
+    font-size: 12px;
+    color: var(--faint);
 }
 kbd {
     display: inline-flex;
@@ -136,30 +149,31 @@ kbd {
     height: 17px;
     padding: 0 4px;
     font-size: 10px;
-    color: #e6c200;
-    background: #131009;
-    border: 1px solid #3a3530;
-    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
 }
-/* ── Flashbang Link Styling ── */
+/* ── Secondary pill button ── */
 .title-link {
-    color: #4d4a46; /* Matches the rest of the title text */
+    color: var(--dim);
     text-decoration: none;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    padding: 2px 6px;
-    border: 1px solid #3a3530;
-    border-radius: 4px;
-    background: #131009;
-    transition: all 0.2s ease;
-    margin-right: 4px; /* Space between the button and logo */
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    margin-right: 4px;
 }
-
-/* Hover effects to make it feel responsive */
 .title-link:hover {
-    color: #e6c200; /* Changes to Flux yellow on hover */
-    border-color: #e6c200;
-    background: #1a1714;
+    color: var(--accent);
+    border-color: var(--accent);
+    background: transparent;
+}
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
 }

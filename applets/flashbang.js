@@ -1,18 +1,9 @@
 //----- Constants -----//
-//--//  look and feel  //--//
-const BACKGROUND = "#0f0d0a";
-const TILE_DARK = "#1a1714";
-const TILE_DARKER = "#161208";
-const COLORS = [
-  "#e6c200",
-  "#d4a573",
-  "#e6d960",
-  "#d47a8f",
-  "#a8d46b",
-  "#6ad4a4",
-  "#6ac4e6",
-  "#b96ae6",
-];
+//--//  look and feel: redesigned 2027 Planner — near-black, hairlines, lime  //--//
+const BACKGROUND = "#090a09";
+const TILE_DARK = "#141614";
+const TILE_DARKER = "#0e100e";
+const COLORS = ["#b7e26b"];
 
 //----- Variables -----//
 let brightness = 255;
@@ -24,7 +15,7 @@ let tiles = [],
 //----- Setup -----//
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  textFont("Open Sans");
+  textFont("system-ui");
   buildGrid();
 }
 
@@ -58,16 +49,13 @@ function changeColor() {
   }
 }
 
-//----- Text -----//
+//----- Text: plain 14px dim sentence, no glyphs -----//
 function words() {
   noStroke();
   textAlign(CENTER, CENTER);
-  textSize(72);
-  fill(255);
-  text("EWWWWWWW", width / 2, height / 2 - 50);
-  textSize(18);
-  fill(200);
-  text(" click to go back.", width / 2, height / 2 + 30);
+  textSize(14);
+  fill("#a8b0a6");
+  text("Move to stir, click to return.", width / 2, height / 2);
 }
 
 //----- Tile Class -----//
@@ -94,9 +82,10 @@ class Tile {
   display() {
     let dark = lerpColor(this.baseColor, this.glowColor, this.charge);
     let fade = map(brightness, 255, 0, 0, 1);
+    let flash = lerpColor(color("#090a09"), color("#f2f4ee"), brightness / 255);
     noStroke();
-    fill(lerpColor(color(brightness), dark, fade));
-    rect(this.x + 2, this.y + 2, tileSize - 4, tileSize - 4, 4);
+    fill(lerpColor(flash, dark, fade));
+    rect(this.x + 2, this.y + 2, tileSize - 4, tileSize - 4, 10);
   }
 }
 

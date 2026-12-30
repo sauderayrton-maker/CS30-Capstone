@@ -1,21 +1,21 @@
 //----- Constants -----//
 //--//  look and feel  //--//
-const CORNERRADIUS = 8;
-const SURFACE = "#252220";
-const PLAYHEAD_COLOR = "#e6c200";
-const PLAYHEAD_SHADOW = "rgba(230, 194, 0, 0.15)";
-const ACTIVE_COLOR = "#e6c200";
-const ACTIVE_BRIGHT = "#f5e68a";
-const ACTIVE_BORDER = "#a68f00";
-const INACTIVE_NATURAL = "#1a1714";
-const INACTIVE_SHARP = "#131009";
-const INACTIVE_NATURAL2 = "#1e1a15";
-const INACTIVE_SHARP2 = "#161208";
-const INACTIVE_COL_HIGHLIGHT = "#3a3530";
-const HEADER_TEXT_ACTIVE = "#e6c200";
-const HEADER_TEXT_INACTIVE = "#4d4a46";
-const STROKES = "#3a3530";
-const BG = "#0f0d0a";
+const CORNERRADIUS = 10;
+const SURFACE = "#141614";
+const PLAYHEAD_COLOR = "#b7e26b";
+const PLAYHEAD_SHADOW = "rgba(183, 226, 107, 0.12)";
+const ACTIVE_COLOR = "#b7e26b";
+const ACTIVE_BRIGHT = "#f2f4ee";
+const ACTIVE_BORDER = "#b7e26b";
+const INACTIVE_NATURAL = "#141614";
+const INACTIVE_SHARP = "#0e100e";
+const INACTIVE_NATURAL2 = "#141614";
+const INACTIVE_SHARP2 = "#0e100e";
+const INACTIVE_COL_HIGHLIGHT = "#1a1c1a";
+const HEADER_TEXT_ACTIVE = "#f2f4ee";
+const HEADER_TEXT_INACTIVE = "#8b948a";
+const STROKES = "#22251f";
+const BG = "#090a09";
 
 //--//  layout  //--//
 const PIANO_W = 68;
@@ -114,6 +114,7 @@ class MakeNote {
 function setup() {
   let renderer = createCanvas(windowWidth, windowHeight);
   p5Canvas = renderer;
+  textFont("Archivo");
   noteH = (height - HEADER_H) / rows;
   noteW = (width - PIANO_W) / COLS;
   recorder = new p5.SoundRecorder();
@@ -139,10 +140,14 @@ function draw() {
 //----- Header -----//
 function drawHeader() {
   noStroke();
-  fill(SURFACE);
-  rect(0, 0, width, HEADER_H, CORNERRADIUS);
+  fill(BG);
+  rect(0, 0, width, HEADER_H);
+  stroke(STROKES);
+  strokeWeight(1);
+  line(0, HEADER_H, width, HEADER_H);
+  noStroke();
   if (isRecording) {
-    fill("#e62200");
+    fill("#e88f7d");
     textSize(11);
     textAlign(LEFT, CENTER);
     text("● REC", PAD, HEADER_H / 2);
@@ -195,13 +200,13 @@ function drawPiano() {
     let isBlack = blackKeys.includes(noteIndex);
     let octave = OCTAVES + 1 - floor(y / 12);
     let py = HEADER_H + y * noteH;
-    fill(isBlack ? "#141108" : SURFACE);
+    fill(isBlack ? "#0e100e" : SURFACE);
     stroke(STROKES);
     strokeWeight(0.5);
     rect(0, py, PIANO_W, noteH, CORNERRADIUS / 4);
     if (isBlack) {
       noStroke();
-      fill("#0a0908");
+      fill("#090a09");
       rect(0, py, PIANO_W * 0.6, noteH, CORNERRADIUS / 5); // shorter than white keys
     }
     if (noteIndex === 11) {
