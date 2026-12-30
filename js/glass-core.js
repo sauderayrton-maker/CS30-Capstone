@@ -254,6 +254,8 @@ const GlassCore = (() => {
     createStore,
     encodeMidiFile,
     downloadBytes,
+    exportProject,
+    importProject,
     bouncePlaceholder,
   };
 })();

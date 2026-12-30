@@ -24,9 +24,13 @@ No build step. ESLint is configured — run it before pushes.
 - Playlist is home: `playlist.html` draws clips on track lanes, resizes in bars, double-click opens the editor dock.
 - Resizable shell: transport bar, browser/stage/inspector split panes with drag dividers, editor dock tabs, status bar, layout persisted per user.
 - Login Path A: `js/auth.js` hashes with SHA-256 + salt (Web Crypto), session token with expiry, per-user project keys, legacy plain-text migration, honest local-account label.
-- Shared core: `js/glass-core.js` holds bars/beats math, snap engine (bar/beat/16th/off), track/clip factories, project store with undo + debounced autosave, tiny MIDI file encoder, bounce placeholder.
+- Shared core: `js/glass-core.js` holds bars/beats math, snap engine (bar/beat/16th/off), track/clip factories, project store with undo + debounced autosave, tiny MIDI file encoder, project JSON round-trip.
+- Mixer + sidechain: `mixer.html` strips (fader, pan, mute/solo, peak meter, reverb/delay sends, filter cutoff, sidechain knob), master bounce; `js/engine.js` graph is input EQ, filter, saturation, duck gain, pan, fader, shared reverb/delay buses, master limiter. Kick pumps instrument/bus tracks.
+- Engine: one AudioContext, 25ms lookahead scheduler 100ms ahead, drum sampler + synth voices, AnalyserNode meters. Transport Play drives `GlassEngine.play(store)`.
+- Bounce + MIDI: `GlassEngine.bounceWav` renders WAV via OfflineAudioContext; `GlassStorage.decodeMidiFile` reads format-0 MIDI back; project JSON export/import in the transport bar; audio buffers persist in IndexedDB via `js/storage.js`.
+- Groups: bus tracks (+ Group bus) with their own fader/effects.
 - Look: planner tokens kept, glass blur recipe only on floating chrome (transport, menus, login card, shortcuts), never over canvas grids. Reduced-transparency fallback included.
-- Shortcuts: `?` overlay, Space/Enter/L/arrows/Ctrl+Z/Y/Ctrl+S/Ctrl+D/S/Delete/B/I/1-4. Tooltips carry shortcuts.
+- Shortcuts: `?` overlay, Space/Enter/L/arrows/Ctrl+Z/Y/Ctrl+S/Ctrl+D/S/Delete/B/I/1-4, customizable per user in `js/keybinds.js`. Tooltips carry shortcuts.
 - Tech debt started: `.gitignore` covers `node_modules/`, shared code extracted, p5 kept only for the two editors until the plain-Canvas rewrite.
 
 ## Build order (each chunk leaves a working app)

@@ -19,6 +19,9 @@
             <button id="playBtn" title="Play/pause (Space)">Play</button>
             <span class="t-field"><span id="bpmVal">120</span> BPM</span>
             <span class="t-field" id="snapVal">Snap: beat</span>
+            <button id="bounceBtn" title="Bounce to WAV (OfflineAudioContext)">Bounce</button>
+            <button id="exportBtn" title="Export project JSON (Ctrl+S)">Export</button>
+            <label class="t-field" title="Import project JSON or MIDI">Import <input type="file" id="importFile" accept=".json,.mid,.midi" hidden /></label>
             <a href="flashbang.html" class="title-link" title="Light page (kept as is)">Light</a>
             <button id="shortcutsBtn" title="Shortcuts (?)">?</button>
             <span class="t-user" id="userLabel">Guest mode</span>
@@ -32,8 +35,10 @@
                     <button data-add="instrument">+ Supersaw track</button>
                     <button data-add="instrument-piano">+ Piano track</button>
                     <button data-add="audio">+ Audio track</button>
+                    <button data-add="bus">+ Group bus (DRUMS / MELODY)</button>
                     <div class="side-h">Samples</div>
-                    <div class="side-note">Drag your WAV onto a drum row to replace it. Imports live here.</div>
+                    <div class="side-note">Drag your WAV onto a drum row to replace it. Imports live here, stored in IndexedDB.</div>
+                    <label class="side-note">Import audio clip <input type="file" id="audioImport" accept="audio/*" /></label>
                 </div>
             </aside>
             <div class="divider" data-resize="browserPane"></div>
@@ -74,11 +79,17 @@
             <div class="glass shortcuts-card">
                 <h2>Shortcuts</h2>
                 <p>Space play/stop · Enter return to start · L loop · arrows BPM/nudge · Ctrl+Z/Y undo/redo · Ctrl+S save · Ctrl+D duplicate · S split · Delete delete · B/I panes · 1–4 editor tabs · ? this list</p>
+                <div class="side-h">Customize (per user)</div>
+                <div id="keyEditor" class="side-note"></div>
+                <button id="saveKeys">Save keybinds</button>
                 <button id="closeShortcuts">Close</button>
             </div>
         </div>
         <script src="js/auth.js"></script>
         <script src="js/glass-core.js"></script>
+        <script src="js/engine.js"></script>
+        <script src="js/storage.js"></script>
+        <script src="js/keybinds.js"></script>
         <script>
             const session = readSession ? readSession() : null;
             if (session) {
@@ -87,14 +98,64 @@
             const dockFrame = document.getElementById("dockFrame");
             const editorLabel = document.getElementById("editorLabel");
             const clipState = document.getElementById("clipState");
+            const store = GlassCore.createStore(null, session ? session.user : "guest");
+            store.load();
+            const keymap = GlassKeys.load(session ? session.user : "guest");
+            document.getElementById("bpmVal").textContent = store.get().bpm;
             document.querySelectorAll("[data-tab]").forEach((btn) => {
                 btn.onclick = () => {
                     document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
                     btn.classList.add("active");
                     const tab = btn.dataset.tab;
-                    dockFrame.src = tab === "piano" ? "pianoroll.html" : tab === "drums" ? "drumpad.html" : "playlist.html";
+                    dockFrame.src = tab === "piano" ? "pianoroll.html" : tab === "drums" ? "drumpad.html" : "mixer.html";
                 };
             });
+            const playBtn = document.getElementById("playBtn");
+            playBtn.onclick = () => {
+                if (GlassEngine.isPlaying()) {
+                    GlassEngine.stop();
+                    playBtn.textContent = "Play";
+                } else {
+                    GlassEngine.play(store);
+                    playBtn.textContent = "Stop";
+                }
+            };
+            document.getElementById("bounceBtn").onclick = async () => {
+                const wav = await GlassEngine.bounceWav(store, 16);
+                GlassCore.downloadBytes(wav, "glass-bounce.wav", "audio/wav");
+                document.getElementById("clipState").textContent = "Bounced 16s WAV";
+            };
+            document.getElementById("exportBtn").onclick = () => {
+                GlassStorage.exportProjectJson(store.get());
+                document.getElementById("saveState").textContent = "Exported " + new Date().toLocaleTimeString();
+            };
+            document.getElementById("importFile").onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) {
+                    return;
+                }
+                if (file.name.endsWith(".json")) {
+                    const data = await GlassStorage.importProjectJson(file);
+                    store.update((s) => {
+                        const next = GlassCore.importProject(data);
+                        Object.assign(s, next);
+                    });
+                } else {
+                    const raw = new Uint8Array(await file.arrayBuffer());
+                    const notes = GlassStorage.decodeMidiFile(raw);
+                    store.update((s) => {
+                        let track = s.tracks.find((t) => t.type === "instrument");
+                        if (!track) {
+                            track = GlassCore.makeTrack("instrument", "Imported");
+                            s.tracks.push(track);
+                        }
+                        const clip = GlassCore.makeClip(track.id, "midi", 0, 4);
+                        clip.notes = notes.map((n) => GlassCore.makeNote(n.pitch, n.start, n.length, n.velocity));
+                        clip.name = file.name;
+                        s.clips.push(clip);
+                    });
+                }
+            };
             window.addEventListener("message", (e) => {
                 const msg = e.data || {};
                 if (msg.type === "glass:open-clip") {
@@ -146,6 +207,53 @@
                     window.addEventListener("mouseup", up);
                 };
             });
+            // Browser: add instrument/drum/audio/bus tracks, group buses included.
+            document.querySelectorAll("[data-add]").forEach((btn) => {
+                btn.onclick = () => {
+                    const kind = btn.dataset.add === "instrument-piano" ? "instrument" : btn.dataset.add;
+                    store.update((s) => {
+                        const t = GlassCore.makeTrack(kind === "bus" ? "bus" : kind, btn.textContent.replace("+ ", ""));
+                        if (kind === "instrument-piano") {
+                            t.instrument.preset = "piano";
+                        }
+                        s.tracks.push(t);
+                    });
+                    document.getElementById("saveState").textContent = "Track added";
+                };
+            });
+            document.getElementById("audioImport").onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) {
+                    return;
+                }
+                const raw = await file.arrayBuffer();
+                const id = "audio_" + Date.now();
+                await GlassStorage.putBuffer(id, raw);
+                store.update((s) => {
+                    let track = s.tracks.find((t) => t.type === "audio");
+                    if (!track) {
+                        track = GlassCore.makeTrack("audio", "Audio");
+                        s.tracks.push(track);
+                    }
+                    const clip = GlassCore.makeClip(track.id, "audio", 0, 2);
+                    clip.bufferId = id;
+                    clip.name = file.name;
+                    s.clips.push(clip);
+                });
+                document.getElementById("saveState").textContent = "Audio clip imported";
+            };
+            // Keybind editor: stored per user, tooltips already show shortcuts.
+            const keyEditor = document.getElementById("keyEditor");
+            keyEditor.innerHTML = Object.entries(keymap).map(([action, binding]) =>
+                "<label>" + action + ' <input data-key="' + action + '" value="' + binding + '" /></label>'
+            ).join("");
+            document.getElementById("saveKeys").onclick = () => {
+                keyEditor.querySelectorAll("[data-key]").forEach((input) => {
+                    keymap[input.dataset.key] = input.value;
+                });
+                GlassKeys.save(session ? session.user : "guest", keymap);
+                document.getElementById("saveState").textContent = "Keybinds saved";
+            };
             window.addEventListener("keydown", (e) => {
                 if (e.key === "?") {
                     shortcuts.hidden = !shortcuts.hidden;
