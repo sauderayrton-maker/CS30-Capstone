@@ -79,14 +79,14 @@ let noteH;
 let beatsArray = [];
 let isPlaying = false;
 let bpm = 120;
-let recorder;
+// Roadmap: recorder killed. Drum sequencer edits MIDI clips on the drum
+// track — no SoundRecorder, no WAV-export dance. Bounce happens once
+// at the end via OfflineAudioContext in the engine.
 let currentNote = 0;
 let nextNote = 0;
 let kick, snare, openHat, closedHat;
 let crash, clap, cowBell, tom;
 let p5Canvas;
-let theFile;
-let isRecording = false;
 
 //--//  Preloads  //--//
 function preload() {
@@ -110,9 +110,6 @@ function setup() {
   noteW = (width - LABEL_W - PAD * 2 - GAP * (cols - 1) - BEAT_GAP * 3) / cols;
   noteH = (height - HEADER_H - PAD * 2 - GAP * (rows - 1)) / rows;
   makeGrid(cols, rows);
-  recorder = new p5.SoundRecorder();
-  theFile = new p5.SoundFile();
-  recorder.setInput();
 }
 
 //----- Making it happen -----//
@@ -380,20 +377,10 @@ function windowResized() {
 }
 
 function exportSound() {
-  if (!isRecording) {
-    isPlaying = true;
-    currentNote = 0;
-    nextNote = millis();
-    recorder.record(theFile);
-    isRecording = true;
-  } 
-  else {
-    recorder.stop();
-    isPlaying = false;
-    isRecording = false;
-    saveSound(theFile, "my-drum-loop.wav");
-    console.log(theFile);
-  }
+  // Roadmap: no recorder. Export the pattern as data (MIDI clip JSON).
+  // Final WAV bounce is an OfflineAudioContext render, not a recording.
+  let pattern = { bpm: bpm, cols: cols, rows: rows, grid: beatsArray };
+  localStorage.setItem("drumPad_export", JSON.stringify(pattern));
 }
 
 // ---- ai slop ----- //

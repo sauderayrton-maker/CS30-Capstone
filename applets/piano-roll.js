@@ -56,8 +56,8 @@ let nextTick = 0;
 let wave = 0;
 let hoveredNote = null;
 let p5Canvas;
-let recorder;
-let theFile;
+// Roadmap: recorder killed. Piano roll edits MIDI clips on the track's
+// instrument — no SoundRecorder. Bounce is OfflineAudioContext only.
 let isRecording = false;
 let grabbed = null;
 let grabX = 0;
@@ -117,9 +117,6 @@ function setup() {
   textFont("Archivo");
   noteH = (height - HEADER_H) / rows;
   noteW = (width - PIANO_W) / COLS;
-  recorder = new p5.SoundRecorder();
-  theFile = new p5.SoundFile();
-  recorder.setInput();
 }
 
 //----- Draw -----//
@@ -416,21 +413,14 @@ function loadGrid() {
   });
 }
 
-//----- Record / Export -----//
+//----- Export: MIDI clip data, not a recording -----//
 function exportSound() {
-  if (!isRecording) {
-    isPlaying = true;
-    beat = 0;
-    nextTick = millis();
-    recorder.record(theFile);
-    isRecording = true;
-  } 
-  else {
-    recorder.stop();
-    isPlaying = false;
-    isRecording = false;
-    saveSound(theFile, "my-piano-roll.wav");
-  }
+  // Roadmap: piano roll has no sound of its own. Export notes as clip
+  // data in bars/beats; final bounce renders via OfflineAudioContext.
+  let data = notes.map(function (n) {
+    return { x: n.x, y: n.y, noteLength: n.noteLength };
+  });
+  localStorage.setItem("pianoRoll_export", JSON.stringify({ bpm: bpm, notes: data }));
 }
 
 //----- p5.js Focus / Blur handling -----//

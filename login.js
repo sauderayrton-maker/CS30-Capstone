@@ -41,6 +41,13 @@ function draw() {
   }
   drawPanel();
   drawLogo();
+  drawAuthMessage();
+}
+
+function keyPressed() {
+  if (keyCode === ENTER || keyCode === RETURN) {
+    login();
+  }
 }
 
 //----- Layout Helpers -----//
@@ -220,26 +227,47 @@ class Tile {
   }
 }
 
-//----- Auth -----//
-function login() {
+//----- Auth: Path A — local accounts, hashed, with sessions -----//
+let authMessage = "";
+
+async function login() {
   let user = userInput.value().trim();
   let pass = passInput.value();
-  let users = JSON.parse(localStorage.getItem("flux_users") || "{}");
-  if (users[user] === pass) {
-    sessionStorage.setItem("flux_auth", true);
+  try {
+    await verifyLogin(user, pass);
+    const remember = true;
+    startSession(user, remember);
+    authMessage = "";
     window.location.replace("index.html");
+  } catch (err) {
+    authMessage = err && err.message ? err.message : "Login failed.";
   }
 }
 
-function createUser() {
+async function createUser() {
   let user = userInput.value().trim();
   let pass = passInput.value();
-  if (!user || !pass) {
+  try {
+    await createAccount(user, pass);
+    startSession(user, true);
+    authMessage = "";
+    window.location.replace("index.html");
+  } catch (err) {
+    authMessage = err && err.message ? err.message : "Could not create account.";
+  }
+}
+
+function drawAuthMessage() {
+  if (!authMessage) {
     return;
   }
-  let users = JSON.parse(localStorage.getItem("flux_users") || "{}");
-  users[user] = pass;
-  localStorage.setItem("flux_users", JSON.stringify(users));
+  fill("#e88f7d");
+  textSize(12);
+  textAlign(LEFT, TOP);
+  text(authMessage, 40, centerY() + 235);
+  fill("#8b948a");
+  textSize(11);
+  text("Local account — lives in this browser, stored hashed.", 40, centerY() + 255);
 }
 
 //----- Resize -----//

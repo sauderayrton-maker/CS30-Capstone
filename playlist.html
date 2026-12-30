@@ -8,25 +8,159 @@
                 margin: 0;
                 height: 100%;
                 display: flex;
-                align-items: center;
-                justify-content: center;
+                flex-direction: column;
                 background: #090a09;
-                padding: 16px;
-                box-sizing: border-box;
+                color: #f2f4ee;
+                font-family: Archivo, system-ui, sans-serif;
+                overflow: hidden;
             }
-            .playlist-empty {
-                margin: 0;
-                color: #a8b0a6;
-                font-size: 14px;
-                font-family: system-ui, sans-serif;
-                text-align: center;
+            .pl-bar {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border-bottom: 1px solid #22251f;
+                font-size: 12px;
+            }
+            .pl-bar button {
+                background: #141614;
+                color: #f2f4ee;
+                border: 1px solid #22251f;
+                border-radius: 999px;
+                padding: 6px 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .pl-bar button.primary {
+                background: #b7e26b;
+                border-color: #b7e26b;
+                color: #16240a;
+            }
+            .pl-lanes { flex: 1; overflow: auto; padding: 12px; }
+            .pl-track {
+                border: 1px solid #22251f;
+                border-radius: 12px;
+                margin-bottom: 10px;
+                overflow: hidden;
+            }
+            .pl-track-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                background: #141614;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            .pl-lane {
+                position: relative;
+                height: 72px;
+                background:
+                    repeating-linear-gradient(to right,
+                        transparent 0, transparent 79px,
+                        #22251f 79px, #22251f 80px);
+            }
+            .pl-clip {
+                position: absolute;
+                top: 10px;
+                height: 52px;
+                border-radius: 10px;
+                border: 1px solid #b7e26b;
+                background: rgba(183, 226, 107, 0.14);
+                font-size: 11px;
+                padding: 6px 8px;
+                box-sizing: border-box;
+                cursor: pointer;
                 user-select: none;
             }
+            .pl-clip.selected { outline: 2px solid #b7e26b; }
+            .pl-sections {
+                display: flex;
+                gap: 6px;
+                padding: 0 12px 12px;
+                font-size: 11px;
+                color: #8b948a;
+            }
+            .pl-hint { padding: 0 12px 12px; font-size: 12px; color: #a8b0a6; }
         </style>
     </head>
     <body>
-        <p class="playlist-empty">
-            Saved loops will live here once you export one.
-        </p>
+        <div class="pl-bar">
+            <button class="primary" id="addTrack">+ Add track</button>
+            <span id="plCount">0 tracks</span>
+            <span style="margin-left:auto" id="plSave">Saved</span>
+        </div>
+        <div class="pl-sections" id="sections"></div>
+        <div class="pl-lanes" id="lanes"></div>
+        <div class="pl-hint">Click a lane to draw a clip. Drag edges to resize in bars. Double-click a clip to open it in the editor dock. S splits at playhead, Ctrl+D duplicates.</div>
+        <script src="js/glass-core.js"></script>
+        <script>
+            const lanes = document.getElementById("lanes");
+            const sections = document.getElementById("sections");
+            let store = GlassCore.createStore(null, "guest");
+            store.load();
+            if (store.get().tracks.length === 0) {
+                store.update((s) => {
+                    const drums = GlassCore.makeTrack("drum", "Drums");
+                    const keys = GlassCore.makeTrack("instrument", "Keys");
+                    s.tracks.push(drums, keys);
+                    s.clips.push(GlassCore.makeClip(drums.id, "midi", 0, 4));
+                    s.clips.push(GlassCore.makeClip(keys.id, "midi", 0, 4));
+                }, render);
+            }
+            const SECTIONS = ["intro", "build", "drop", "breakdown"];
+            sections.innerHTML = SECTIONS.map((s) => "<span>" + s + " · 8 bars</span>").join("<span>·</span>");
+
+            document.getElementById("addTrack").onclick = () => {
+                const kind = store.get().tracks.some((t) => t.type === "drum") ? "instrument" : "drum";
+                store.update((s) => {
+                    const t = GlassCore.makeTrack(kind, kind === "drum" ? "Drums" : "Keys");
+                    s.tracks.push(t);
+                }, render);
+            };
+
+            function render(state) {
+                state = state || store.get();
+                document.getElementById("plCount").textContent = state.tracks.length + " tracks";
+                lanes.innerHTML = "";
+                for (const t of state.tracks) {
+                    const wrap = document.createElement("div");
+                    wrap.className = "pl-track";
+                    const head = document.createElement("div");
+                    head.className = "pl-track-head";
+                    head.textContent = t.name + " · " + (t.instrument.preset || t.type);
+                    const lane = document.createElement("div");
+                    lane.className = "pl-lane";
+                    lane.dataset.track = t.id;
+                    for (const c of state.clips.filter((c) => c.trackId === t.id)) {
+                        const el = document.createElement("div");
+                        el.className = "pl-clip";
+                        el.style.left = 8 + c.startBar * 80 + "px";
+                        el.style.width = Math.max(40, c.lengthBars * 80 - 8) + "px";
+                        el.textContent = c.name;
+                        el.title = "Double-click to edit in dock";
+                        el.ondblclick = () => {
+                            document.querySelectorAll(".pl-clip").forEach((n) => n.classList.remove("selected"));
+                            el.classList.add("selected");
+                            parent.postMessage({ type: "glass:open-clip", clipId: c.id, trackId: t.id }, "*");
+                        };
+                        lane.appendChild(el);
+                    }
+                    lane.onclick = (e) => {
+                        if (e.target !== lane) {
+                            return;
+                        }
+                        const bar = Math.max(0, Math.floor((e.offsetX - 8) / 80));
+                        store.update((s) => {
+                            s.clips.push(GlassCore.makeClip(t.id, "midi", bar, 2));
+                        }, render);
+                    };
+                    wrap.appendChild(head);
+                    wrap.appendChild(lane);
+                    lanes.appendChild(wrap);
+                }
+            }
+            render();
+        </script>
     </body>
 </html>
