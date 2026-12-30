@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" type="text/css" href="style.css" />
+        <style>
+            body { margin: 0; background: #090a09; color: #f2f4ee; font-family: Archivo, system-ui, sans-serif; }
+            .mx-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #22251f; font-size: 12px; }
+            .mx-bar button { background: #b7e26b; border: 1px solid #b7e26b; color: #16240a; border-radius: 999px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+            .mx-bar button.ghost { background: transparent; color: #f2f4ee; border-color: #22251f; }
+            .mx-strips { display: flex; gap: 10px; padding: 12px; overflow-x: auto; }
+            .mx-strip { width: 150px; flex-shrink: 0; background: #141614; border: 1px solid #22251f; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+            .mx-strip h3 { margin: 0; font-size: 12px; }
+            .mx-meter { height: 6px; background: #0e100e; border-radius: 999px; overflow: hidden; }
+            .mx-meter i { display: block; height: 100%; width: 0%; background: #b7e26b; }
+            .mx-strip label { font-size: 11px; color: #8b948a; display: flex; justify-content: space-between; }
+            .mx-strip input[type="range"] { width: 100%; }
+            .mx-row { display: flex; gap: 6px; }
+            .mx-row button { flex: 1; background: transparent; color: #a8b0a6; border: 1px solid #22251f; border-radius: 999px; padding: 4px; cursor: pointer; font-size: 11px; }
+            .mx-row button.on { background: #b7e26b; color: #16240a; border-color: #b7e26b; }
+            .mx-row button.danger.on { background: #e88f7d; border-color: #e88f7d; color: #2a0f0a; }
+        </style>
+    </head>
+    <body>
+        <div class="mx-bar">
+            <span>Mixer</span>
+            <span id="mxStatus">Faders are faders. Meters are meters.</span>
+            <span style="margin-left:auto"></span>
+            <button class="ghost" id="bounceBtn" title="Bounce to WAV (OfflineAudioContext)">Bounce WAV</button>
+            <button class="ghost" id="midiBtn" title="Export MIDI">MIDI</button>
+        </div>
+        <div class="mx-strips" id="strips"></div>
+        <script src="js/glass-core.js"></script>
+        <script src="js/engine.js"></script>
+        <script src="js/storage.js"></script>
+        <script>
+            const strips = document.getElementById("strips");
+            const store = GlassCore.createStore(null, "guest");
+            store.load();
+            if (store.get().tracks.length === 0) {
+                store.update((s) => {
+                    s.tracks.push(GlassCore.makeTrack("drum", "Drums"));
+                    s.tracks.push(GlassCore.makeTrack("instrument", "Keys"));
+                });
+            }
+
+            function ensureFx(track) {
+                track.effects = track.effects || [];
+                for (const kind of ["filter", "sat"]) {
+                    if (!track.effects.some((f) => f.kind === kind)) {
+                        track.effects.push(kind === "filter" ? { kind, cutoff: 12000 } : { kind, amount: 0 });
+                    }
+                }
+                track.sends = track.sends || { reverb: 0.25, delay: 0.18 };
+                if (track.sidechain == null) {
+                    track.sidechain = 0;
+                }
+            }
+
+            function render() {
+                const state = store.get();
+                strips.innerHTML = "";
+                for (const t of state.tracks) {
+                    ensureFx(t);
+                    const el = document.createElement("div");
+                    el.className = "mx-strip";
+                    const fx = (k) => t.effects.find((f) => f.kind === k);
+                    el.innerHTML =
+                        "<h3>" + t.name + "</h3>" +
+                        '<div class="mx-meter"><i data-meter="' + t.id + '"></i></div>' +
+                        "<label>Volume <span>" + Math.round(t.volume * 100) + "</span></label>" +
+                        '<input type="range" min="0" max="1" step="0.01" value="' + t.volume + '" data-fader="' + t.id + '" title="Fader (not the meter)" />' +
+                        "<label>Pan <span>" + t.pan.toFixed(2) + "</span></label>" +
+                        '<input type="range" min="-1" max="1" step="0.01" value="' + t.pan + '" data-pan="' + t.id + '" />' +
+                        '<div class="mx-row"><button data-mute="' + t.id + '" class="' + (t.mute ? "on danger" : "") + '">Mute</button>' +
+                        '<button data-solo="' + t.id + '" class="' + (t.solo ? "on" : "") + '">Solo</button></div>' +
+                        "<label>Reverb send <span>" + Math.round(t.sends.reverb * 100) + "</span></label>" +
+                        '<input type="range" min="0" max="1" step="0.01" value="' + t.sends.reverb + '" data-rev="' + t.id + '" />' +
+                        "<label>Delay send <span>" + Math.round(t.sends.delay * 100) + "</span></label>" +
+                        '<input type="range" min="0" max="1" step="0.01" value="' + t.sends.delay + '" data-del="' + t.id + '" />' +
+                        "<label>Filter cutoff <span>" + (fx("filter").cutoff || 12000) + "</span></label>" +
+                        '<input type="range" min="800" max="18000" step="50" value="' + (fx("filter").cutoff || 12000) + '" data-cut="' + t.id + '" />' +
+                        "<label>Sidechain <span>" + Math.round((t.sidechain || 0) * 100) + "</span></label>" +
+                        '<input type="range" min="0" max="1" step="0.01" value="' + (t.sidechain || 0) + '" data-sc="' + t.id + '" title="Kick ducks this bus (house pump)" />';
+                    strips.appendChild(el);
+                }
+            }
+
+            strips.oninput = (e) => {
+                const id = e.target.dataset.fader || e.target.dataset.pan || e.target.dataset.rev || e.target.dataset.del || e.target.dataset.cut || e.target.dataset.sc;
+                if (!id) {
+                    return;
+                }
+                store.update((s) => {
+                    const t = s.tracks.find((x) => x.id === id);
+                    if (e.target.dataset.fader) {
+                        t.volume = parseFloat(e.target.value);
+                    }
+                    if (e.target.dataset.pan) {
+                        t.pan = parseFloat(e.target.value);
+                    }
+                    if (e.target.dataset.rev) {
+                        t.sends.reverb = parseFloat(e.target.value);
+                    }
+                    if (e.target.dataset.del) {
+                        t.sends.delay = parseFloat(e.target.value);
+                    }
+                    if (e.target.dataset.cut) {
+                        t.effects.find((f) => f.kind === "filter").cutoff = parseFloat(e.target.value);
+                    }
+                    if (e.target.dataset.sc) {
+                        t.sidechain = parseFloat(e.target.value);
+                    }
+                }, render);
+            };
+
+            strips.onclick = (e) => {
+                const m = e.target.dataset.mute;
+                const s = e.target.dataset.solo;
+                if (!m && !s) {
+                    return;
+                }
+                store.update((st) => {
+                    const t = st.tracks.find((x) => x.id === (m || s));
+                    if (m) {
+                        t.mute = !t.mute;
+                    }
+                    if (s) {
+                        t.solo = !t.solo;
+                    }
+                }, render);
+            };
+
+            setInterval(() => {
+                for (const t of store.get().tracks) {
+                    const bar = document.querySelector('[data-meter="' + t.id + '"]');
+                    if (bar) {
+                        bar.style.width = Math.round(GlassEngine.meterLevel(t.id) * 100) + "%";
+                    }
+                }
+            }, 120);
+
+            document.getElementById("bounceBtn").onclick = async () => {
+                document.getElementById("mxStatus").textContent = "Rendering mix…";
+                const wav = await GlassEngine.bounceWav(store, 16);
+                GlassCore.downloadBytes(wav, "glass-bounce.wav", "audio/wav");
+                document.getElementById("mxStatus").textContent = "Bounced 16s (exact render, not a recording).";
+            };
+
+            document.getElementById("midiBtn").onclick = () => {
+                const notes = [];
+                for (const c of store.get().clips) {
+                    for (const n of c.notes || []) {
+                        notes.push({ pitch: n.pitch, start: n.start, length: n.length, velocity: n.velocity });
+                    }
+                }
+                const bytes = GlassCore.encodeMidiFile(notes, store.get().bpm);
+                GlassCore.downloadBytes(bytes, "glass-clip.mid", "audio/midi");
+            };
+
+            render();
+        </script>
+    </body>
+</html>

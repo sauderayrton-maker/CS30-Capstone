@@ -73,7 +73,12 @@ const GlassCore = (() => {
       mute: false,
       solo: false,
       height: 72,
-      effects: [],
+      parentId: null,
+      sidechain: kind === "instrument" ? 0.5 : 0,
+      effects: [
+        { kind: "filter", cutoff: 12000 },
+        { kind: "sat", amount: 0 },
+      ],
       sends: { reverb: 0.25, delay: 0.18 },
     };
   }
@@ -221,10 +226,20 @@ const GlassCore = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  /* Project JSON round-trip keeps the same store shape everywhere. */
+  function exportProject(state) {
+    return JSON.stringify(state);
+  }
+
+  function importProject(json) {
+    const parsed = typeof json === "string" ? JSON.parse(json) : json;
+    return { ...DEFAULT_STATE(), ...parsed };
+  }
+
   /* Offline bounce stub: exact render path lives on the master bus.
    * Real engine renders here with OfflineAudioContext at export time. */
   function bouncePlaceholder() {
-    return { ok: false, reason: "Engine bounce lands in chunk 6 — no recorder." };
+    return { ok: false, reason: "Use GlassEngine.bounceWav — no recorder." };
   }
 
   return {
